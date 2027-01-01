@@ -207,6 +207,14 @@ app.get(['/api/proxy-player', '/proxy-player'], async (req, res) => {
             return $(el).html() && $(el).html().includes('aclib.runPop');
         }).remove();
 
+        // Proxy blocked video sources (e.g. fastbytes.xyz) through this server with Range support
+        $('video source').each((i, el) => {
+            const src = $(el).attr('src');
+            if (src && /fastbytes\.xyz|onestream\.today/i.test(src)) {
+                $(el).attr('src', `/api/proxy-stream?url=${encodeURIComponent(src)}`);
+            }
+        });
+
         // Inject Custom CSS to hide their UI and make video true fullscreen inside iframe
         $('head').append(`
             <style>
@@ -233,6 +241,51 @@ app.get(['/api/proxy-player', '/proxy-player'], async (req, res) => {
     <p style="margin:0;color:#9ca3af;font-size:14px;">The upstream host (OneStream / Fastbytes) for this movie is currently down or blocked on this network.</p>
   </div>
 </body></html>`);
+    }
+});
+
+// --- Video Stream Range Proxy (Allows browser to play fastbytes.xyz through Render/server) ---
+app.get(['/api/proxy-stream', '/proxy-stream'], async (req, res) => {
+    const { url } = req.query;
+    if (!url || !/^https?:\/\//i.test(url)) {
+        return res.status(400).send('Invalid stream URL');
+    }
+
+    try {
+        const headers = {
+            'User-Agent': DEFAULT_SCRAPE_HEADERS['User-Agent'],
+            'Referer': 'https://play.onestream.today/'
+        };
+        if (req.headers.range) {
+            headers['Range'] = req.headers.range;
+        }
+
+        const upstream = await axios.get(url, {
+            headers,
+            responseType: 'stream',
+            timeout: 20000,
+            maxRedirects: 5,
+            validateStatus: (status) => status >= 200 && status < 400
+        });
+
+        res.status(upstream.status);
+        ['content-type', 'content-length', 'content-range', 'accept-ranges'].forEach((h) => {
+            if (upstream.headers[h]) {
+                res.setHeader(h, upstream.headers[h]);
+            }
+        });
+
+        upstream.data.pipe(res);
+        req.on('close', () => {
+            if (upstream.data && typeof upstream.data.destroy === 'function') {
+                upstream.data.destroy();
+            }
+        });
+    } catch (error) {
+        console.error('[Proxy Stream Error]', error.message);
+        if (!res.headersSent) {
+            res.status(502).send('Failed to proxy video stream');
+        }
     }
 });
 
