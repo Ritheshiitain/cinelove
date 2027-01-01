@@ -282,9 +282,12 @@ app.get(['/api/proxy-stream', '/proxy-stream'], async (req, res) => {
             }
         });
     } catch (error) {
-        console.error('[Proxy Stream Error]', error.message);
+        const detail = error.response
+            ? `HTTP ${error.response.status}`
+            : (error.code || error.message);
+        console.error('[Proxy Stream Error]', detail);
         if (!res.headersSent) {
-            res.status(502).send('Failed to proxy video stream');
+            res.status(502).send(`Failed to proxy video stream (${detail})`);
         }
     }
 });
