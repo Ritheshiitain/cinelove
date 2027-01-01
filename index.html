@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CineLux - Exact Moviesda Page ID Extractor & Stream Player</title>
+    <meta name="description" content="Search Tamil movies, extract exact Moviesda / OneStream page IDs, and play verified movie streams directly inside the website without ad popups or redirects.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Background Decor -->
+    <div class="glow-bg glow-1"></div>
+    <div class="glow-bg glow-2"></div>
+    <div class="glow-bg glow-3"></div>
+
+    <!-- Navigation Header -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="#" class="logo">
+                <i class="fa-solid fa-bolt-lightning logo-icon"></i>
+                <span class="logo-text">Cine<span class="highlight">Lux</span></span>
+            </a>
+
+            <nav class="nav-links">
+                <a href="#home" class="nav-item active"><i class="fa-solid fa-house"></i> Home</a>
+                <a href="#bookmarks" class="nav-item" id="nav-bookmarks-btn"><i class="fa-solid fa-bookmark"></i> Saved (<span id="bookmark-count">0</span>)</a>
+            </nav>
+
+            <div class="nav-actions">
+                <form id="global-search-form" class="global-search-form">
+                    <input type="text" id="global-search-input" placeholder="Search movies universally..." required>
+                    <button type="submit" class="btn btn-primary btn-search-submit">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-content">
+        <!-- EXPLORE BY YEAR: GATEWAYS -->
+        <section class="gateways-section" id="gateways-section">
+            <div class="section-header" style="text-align: center; margin-bottom: 3rem;">
+                <h2 style="font-size: 2rem; color: #fff; text-shadow: 0 0 20px rgba(99, 102, 241, 0.5);">Explore Cyber-Vault</h2>
+                <p style="color: var(--text-muted);">Select a temporal gateway to load blockbuster archives.</p>
+            </div>
+            
+            <div class="gateways-container" id="gateways-container">
+                <!-- Gateway Cards -->
+                <div class="gateway-card" data-year="2026" style="--card-color: #ec4899;">
+                    <div class="gateway-inner">
+                        <span class="gateway-label">INITIATE</span>
+                        <h2 class="gateway-year">2026</h2>
+                        <i class="fa-solid fa-bolt gateway-icon"></i>
+                    </div>
+                </div>
+                
+                <div class="gateway-card" data-year="2025" style="--card-color: #10b981;">
+                    <div class="gateway-inner">
+                        <span class="gateway-label">INITIATE</span>
+                        <h2 class="gateway-year">2025</h2>
+                        <i class="fa-solid fa-cube gateway-icon"></i>
+                    </div>
+                </div>
+                
+                <div class="gateway-card" data-year="2024" style="--card-color: #3b82f6;">
+                    <div class="gateway-inner">
+                        <span class="gateway-label">INITIATE</span>
+                        <h2 class="gateway-year">2024</h2>
+                        <i class="fa-solid fa-atom gateway-icon"></i>
+                    </div>
+                </div>
+                
+                <div class="gateway-card" data-year="2023" style="--card-color: #8b5cf6;">
+                    <div class="gateway-inner">
+                        <span class="gateway-label">INITIATE</span>
+                        <h2 class="gateway-year">2023</h2>
+                        <i class="fa-solid fa-rocket gateway-icon"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- UNIVERSAL SEARCH RESULTS GRID (Hidden initially) -->
+        <section class="year-grid-section hidden" id="search-results-section">
+            <div class="year-grid-header">
+                <button class="btn btn-outline" id="btn-back-from-search">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Vault
+                </button>
+                <h2 class="year-grid-title" id="search-results-title">Search Results</h2>
+            </div>
+            
+            <div id="search-results-loading" class="hidden" style="text-align: center; padding: 5rem 0;">
+                <i class="fa-solid fa-circle-notch fa-spin fa-3x" style="color: var(--primary);"></i>
+                <p style="margin-top: 1rem; color: #aaa;">Searching entire A-Z Moviesda catalog...</p>
+            </div>
+            
+            <div class="year-movie-grid" id="search-grid-container">
+                <!-- Movies will be injected here -->
+            </div>
+        </section>
+
+        <!-- SPECIFIC YEAR MOVIE GRID (Hidden initially) -->
+        <section class="year-grid-section hidden" id="year-grid-section">
+            <div class="year-grid-header">
+                <button class="btn btn-outline" id="btn-back-gateways">
+                    <i class="fa-solid fa-arrow-left"></i> Back to Vault
+                </button>
+                <h2 class="year-grid-title" id="year-grid-title">Archives: 2026</h2>
+            </div>
+            
+            <div id="year-grid-loading" class="hidden" style="text-align: center; padding: 5rem 0;">
+                <i class="fa-solid fa-fire-burner fa-bounce fa-4x" style="color: var(--accent);"></i>
+                <p style="margin-top: 1.5rem; color: #fff; font-size: 1.2rem; font-weight: bold;">Cooking up movies...</p>
+            </div>
+            
+            <div class="year-movie-grid" id="year-grid-container">
+                <!-- Movies will be injected here -->
+            </div>
+        </section>
+    </main>
+
+    <!-- GLOBAL LOADING OVERLAY (For Deep Scraping) -->
+    <div class="global-loading-overlay hidden" id="global-loading-overlay">
+        <div class="loading-content glass-modal" style="text-align: center; padding: 3rem; border-radius: 20px;">
+            <i class="fa-solid fa-fire-burner fa-bounce fa-4x" style="color: var(--accent);"></i>
+            <h2 style="margin-top: 20px; color: #fff;">Cooking up your movie stream...</h2>
+            <p id="global-loading-text" style="color: var(--text-muted); margin-top: 10px;">Finding the best quality link...</p>
+        </div>
+    </div>
+
+    <!-- DIRECT LINK & CUSTOM PAGE ID MODAL -->
+    <div class="modal-overlay hidden" id="link-modal">
+        <div class="modal-card glass-modal">
+            <button class="modal-close" id="close-modal-btn">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div class="modal-grid">
+                <!-- Movie Info Sidebar -->
+                <div class="modal-sidebar">
+                    <div id="modal-poster-container"></div>
+                    <div class="modal-movie-info">
+                        <h3 id="modal-movie-title">Movie Title</h3>
+                        <div class="modal-meta-pills">
+                            <span id="modal-year" class="pill">2023</span>
+                            <span id="modal-quality" class="pill pill-hd">4K ULTRA HD</span>
+                            <span id="modal-lang" class="pill">Tamil</span>
+                        </div>
+                        <p id="modal-overview" class="modal-overview-text">Movie description...</p>
+                        <button class="btn btn-outline btn-bookmark" id="modal-bookmark-btn">
+                            <i class="fa-regular fa-bookmark"></i> Save to Bookmarks
+                        </button>
+                        <a id="modal-download-btn" class="btn btn-primary hidden" href="#" target="_blank" rel="noopener noreferrer" style="margin-top: 10px; width: 100%; text-align: center; background: linear-gradient(135deg, #10b981, #059669); border: none; text-decoration: none;">
+                            <i class="fa-solid fa-cloud-arrow-down"></i> Download to Device
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Link & Player Area -->
+                <div class="modal-main">
+                    <!-- VERIFIED MATCH HEADER BADGE -->
+                    <div class="modal-match-tag" id="modal-match-tag">
+                        <i class="fa-solid fa-circle-check"></i> 100% LINK MATCH VERIFIED
+                    </div>
+
+                    <!-- NO TABS, JUST THE PLAYER -->
+                    <div class="modal-tab-header" style="display: none;">
+                        <button class="tab-btn active" data-tab="player"></button>
+                    </div>
+
+                    <!-- TAB 1: In-Site Video Player -->
+                    <div class="tab-content active" id="tab-player">
+                        <div class="player-wrapper">
+                            <div class="player-controls-bar">
+                                <div class="active-server-indicator" style="color: var(--emerald);">
+                                    <i class="fa-solid fa-circle-check"></i> High Quality Stream Ready
+                                </div>
+                                <div class="server-switch-buttons">
+                                    <button class="btn btn-outline" id="btn-fullscreen" style="margin-left: auto; border-color: var(--primary);"><i class="fa-solid fa-expand"></i> Fullscreen</button>
+                                </div>
+                            </div>
+                            
+                            <!-- STREAM IFRAME CONTAINER -->
+                            <div class="iframe-container" id="iframe-container">
+                                <div class="player-play-overlay hidden" id="player-play-overlay">
+                                    <div class="overlay-content">
+                                        <div class="play-pulse-circle" id="btn-overlay-start">
+                                            <i class="fa-solid fa-play"></i>
+                                        </div>
+                                        <h3>Click to Play Movie Stream</h3>
+                                        <p>Stream plays directly inside the website without ad popups.</p>
+                                    </div>
+                                </div>
+
+                                <iframe id="stream-iframe" class="stream-iframe" src="" sandbox="allow-scripts allow-same-origin allow-presentation allow-forms" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; accelerometer; gyroscope"></iframe>
+                            </div>
+
+                            <div class="player-footer">
+                                <span><i class="fa-solid fa-circle-check"></i> Active Video Stream Ready</span>
+                                <div style="display: flex; gap: 10px;">
+                                    <a href="#" target="_blank" id="btn-external-launch" class="btn btn-sm btn-accent"><i class="fa-solid fa-up-right-from-square"></i> Open Stream in Full Tab</a>
+                                    <button class="btn btn-sm btn-outline" id="reload-player-btn"><i class="fa-solid fa-rotate-right"></i> Reload Stream</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: Direct Links & Custom ID Editor -->
+                    <div class="tab-content" id="tab-links">
+                        <!-- CUSTOM PAGE ID EDITOR -->
+                        <div class="custom-id-box">
+                            <h4><i class="fa-solid fa-pen-to-square highlight"></i> Enter / Edit Exact Moviesda Page ID</h4>
+                            <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 10px;">
+                                Type any exact Moviesda or OneStream numeric page ID (e.g. 100534) to output the exact link:
+                            </p>
+                            <div class="custom-id-form">
+                                <input type="text" id="modal-custom-page-id" placeholder="Enter Page ID e.g. 100534">
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-update-custom-id">
+                                    <i class="fa-solid fa-rotate"></i> Update Link
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="link-result-box">
+                            <div class="link-result-header">
+                                <span class="server-badge"><i class="fa-solid fa-server"></i> Primary OneStream Direct Link</span>
+                                <span class="status-online"><i class="fa-solid fa-circle"></i> Exact ID Match</span>
+                            </div>
+                            <div class="link-input-group">
+                                <input type="text" id="modal-direct-url-input" readonly value="https://play.onestream.today/stream/page/100534">
+                                <button class="btn btn-copy" id="copy-primary-link-btn">
+                                    <i class="fa-solid fa-copy"></i> Copy Link
+                                </button>
+                                <a href="#" target="_blank" id="open-primary-link-btn" class="btn btn-open">
+                                    <i class="fa-solid fa-up-right-from-square"></i> Open
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Multi-Server Direct Links Table -->
+                        <div class="servers-container">
+                            <h4><i class="fa-solid fa-network-wired"></i> Verified Stream Mirrors for Selected Movie</h4>
+                            
+                            <div class="server-row">
+                                <div class="server-info">
+                                    <i class="fa-solid fa-play server-icon"></i>
+                                    <div>
+                                        <div class="server-name">VidSrc HD Direct Stream (TMDB Match)</div>
+                                        <div class="server-sub">Primary high speed stream player</div>
+                                    </div>
+                                </div>
+                                <div class="server-actions">
+                                    <button class="btn btn-sm btn-copy-server" data-server="vidsrc">Copy Link</button>
+                                    <button class="btn btn-sm btn-play-server" data-server="vidsrc">Play Here</button>
+                                </div>
+                            </div>
+
+                            <div class="server-row">
+                                <div class="server-info">
+                                    <i class="fa-solid fa-clapperboard server-icon"></i>
+                                    <div>
+                                        <div class="server-name">2Embed Movie Mirror</div>
+                                        <div class="server-sub">Matches exact TMDB movie ID</div>
+                                    </div>
+                                </div>
+                                <div class="server-actions">
+                                    <button class="btn btn-sm btn-copy-server" data-server="twoembed">Copy Link</button>
+                                    <button class="btn btn-sm btn-play-server" data-server="twoembed">Play Here</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="info-notice">
+                            <i class="fa-solid fa-shield-cat"></i>
+                            <div>
+                                <strong>Exact Page ID Guarantee:</strong> The generated OneStream link uses your exact specified numeric page ID without altering it.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOKMARKS DRAWER -->
+    <div class="modal-overlay hidden" id="bookmarks-modal">
+        <div class="modal-card glass-modal bookmarks-modal-card">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-bookmark highlight"></i> Saved Verified Direct Links</h2>
+                <button class="modal-close" id="close-bookmarks-btn">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="bookmarks-list" id="bookmarks-list">
+                <!-- Bookmarked items -->
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
