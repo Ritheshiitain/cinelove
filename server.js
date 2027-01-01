@@ -207,11 +207,16 @@ app.get(['/api/proxy-player', '/proxy-player'], async (req, res) => {
             return $(el).html() && $(el).html().includes('aclib.runPop');
         }).remove();
 
+        const upstreamCookies = (response.headers['set-cookie'] || [])
+            .map(c => c.split(';')[0])
+            .join('; ');
+
         // Proxy blocked video sources (e.g. fastbytes.xyz) through this server with Range support
         $('video source').each((i, el) => {
             const src = $(el).attr('src');
             if (src && /fastbytes\.xyz|onestream\.today/i.test(src)) {
-                $(el).attr('src', `/api/proxy-stream?url=${encodeURIComponent(src)}`);
+                const ckParam = upstreamCookies ? `&ck=${encodeURIComponent(upstreamCookies)}` : '';
+                $(el).attr('src', `/api/proxy-stream?url=${encodeURIComponent(src)}${ckParam}`);
             }
         });
 
@@ -246,27 +251,41 @@ app.get(['/api/proxy-player', '/proxy-player'], async (req, res) => {
 
 // --- Video Stream Range Proxy (Allows browser to play fastbytes.xyz through Render/server) ---
 app.get(['/api/proxy-stream', '/proxy-stream'], async (req, res) => {
-    const { url } = req.query;
+    const { url, ck } = req.query;
     if (!url || !/^https?:\/\//i.test(url)) {
         return res.status(400).send('Invalid stream URL');
     }
 
-    try {
+    const fetchStream = (withReferer) => {
         const headers = {
-            'User-Agent': DEFAULT_SCRAPE_HEADERS['User-Agent'],
-            'Referer': 'https://play.onestream.today/'
+            'User-Agent': DEFAULT_SCRAPE_HEADERS['User-Agent']
         };
-        if (req.headers.range) {
-            headers['Range'] = req.headers.range;
-        }
+        if (withReferer) headers['Referer'] = 'https://play.onestream.today/';
+        if (ck) headers['Cookie'] = ck;
+        if (req.headers.range) headers['Range'] = req.headers.range;
 
-        const upstream = await axios.get(url, {
+        return axios.get(url, {
             headers,
             responseType: 'stream',
             timeout: 20000,
             maxRedirects: 5,
             validateStatus: (status) => status >= 200 && status < 400
         });
+    };
+
+    try {
+        let upstream;
+        try {
+            // Original <video> uses referrerpolicy="no-referrer", so try without Referer first
+            upstream = await fetchStream(false);
+        } catch (firstErr) {
+            const st = firstErr.response?.status;
+            if (st === 401 || st === 403) {
+                upstream = await fetchStream(true);
+            } else {
+                throw firstErr;
+            }
+        }
 
         res.status(upstream.status);
         ['content-type', 'content-length', 'content-range', 'accept-ranges'].forEach((h) => {
