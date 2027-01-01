@@ -190,16 +190,24 @@ app.get(['/api/proxy-player', '/proxy-player'], async (req, res) => {
         }
 
         const playerTimeout = fallback ? 4500 : 8000;
-        const response = await axios.get(url, {
-            headers: {
-                ...DEFAULT_SCRAPE_HEADERS,
-                'Referer': `${activeMoviesdaBase}/`
-            },
-            timeout: playerTimeout
-        });
-
-        let html = response.data;
-        const $ = cheerio.load(html);
+        let response;
+        let $;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            response = await axios.get(url, {
+                headers: {
+                    ...DEFAULT_SCRAPE_HEADERS,
+                    'Referer': `${activeMoviesdaBase}/`
+                },
+                timeout: playerTimeout
+            });
+            $ = cheerio.load(response.data);
+            const videoSrc = $('video source').attr('src') || '';
+            if (!/download\.fastbytes\.xyz/i.test(videoSrc)) {
+                break;
+            }
+            console.log(`[Proxy Player] Got blocked fastbytes.xyz host, retrying (${attempt + 1}/3)...`);
+            await new Promise(r => setTimeout(r, 200));
+        }
 
         // Remove Ad Scripts completely
         $('#aclib').remove();
