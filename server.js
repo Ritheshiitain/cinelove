@@ -706,6 +706,250 @@ app.get(['/api/search', '/search'], async (req, res) => {
     }
 });
 
+// --- AethoFlix Direct (Ad-Free) Page & TMDB Endpoints ---
+const TMDB_API_KEY = process.env.TMDB_API_KEY || 'fca1c3fa675f74cf4aa8d24b72dd4807';
+
+app.get(['/aetho', '/aetho/'], (req, res) => {
+    res.sendFile(path.join(__dirname, 'aetho.html'));
+});
+
+app.get('/api/aetho/genres', async (req, res) => {
+    const type = req.query.type === 'tv' ? 'tv' : 'movie';
+    try {
+        const resp = await axios.get(
+            `https://api.themoviedb.org/3/genre/${type}/list?api_key=${TMDB_API_KEY}`,
+            { timeout: 8000 }
+        );
+        res.json({ success: true, genres: resp.data.genres || [] });
+    } catch (err) {
+        console.error('[Aetho Genres Error]', err.message);
+        res.status(502).json({ success: false, error: err.message });
+    }
+});
+
+app.get('/api/aetho/discover', async (req, res) => {
+    const category = req.query.category || 'trending';
+    const genre = req.query.genre || '';
+    const page = Number(req.query.page) || 1;
+
+    let url;
+    let forcedType = null;
+    if (genre && (category === 'movies' || category === 'top_rated' || category === 'trending')) {
+        forcedType = 'movie';
+        url = `https://api.themoviedb.org/3/discover/movie?api_key=${TMDB_API_KEY}&with_genres=${encodeURIComponent(genre)}&sort_by=popularity.desc&page=${page}`;
+    } else if (genre && (category === 'tv' || category === 'kdrama' || category === 'anime')) {
+        forcedType = 'tv';
+        const extra = category === 'kdrama' ? '&with_original_language=ko' : category === 'anime' ? '&with_original_language=ja' : '';
+        url = `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&with_genres=${encodeURIComponent(genre)}${extra}&sort_by=popularity.desc&page=${page}`;
+    } else {
+        const endpoints = {
+            trending: `https://api.themoviedb.org/3/trending/all/day?api_key=${TMDB_API_KEY}&page=${page}`,
+            movies: `https://api.themoviedb.org/3/movie/popular?api_key=${TMDB_API_KEY}&page=${page}`,
+            tv: `https://api.themoviedb.org/3/tv/popular?api_key=${TMDB_API_KEY}&page=${page}`,
+            kdrama: `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&with_original_language=ko&sort_by=popularity.desc&page=${page}`,
+            anime: `https://api.themoviedb.org/3/discover/tv?api_key=${TMDB_API_KEY}&with_genres=16&with_original_language=ja&sort_by=popularity.desc&page=${page}`,
+            top_rated: `https://api.themoviedb.org/3/movie/top_rated?api_key=${TMDB_API_KEY}&page=${page}`
+        };
+        url = endpoints[category] || endpoints.trending;
+    }
+
+    try {
+        const resp = await axios.get(url, { timeout: 8000 });
+        const results = (resp.data.results || [])
+            .filter(item => item.media_type !== 'person')
+            .map(item => ({
+                id: item.id,
+                mediaType: item.media_type || (category === 'tv' || category === 'anime' ? 'tv' : 'movie'),
+                mediaType: forcedType || item.media_type || (category === 'tv' || category === 'kdrama' || category === 'anime' ? 'tv' : 'movie'),
+                title: item.title || item.name,
+                year: (item.release_date || item.first_air_date || '').slice(0, 4),
+                rating: item.vote_average ? item.vote_average.toFixed(1) : 'NR',
+                poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null,
+                overview: item.overview || ''
+            }));
+        res.json({ success: true, results, page: resp.data.page, totalPages: resp.data.total_pages });
+    } catch (err) {
+        console.error('[Aetho Discover Error]', err.message);
+        res.status(502).json({ success: false, error: err.message });
+    }
+});
+
+app.get('/api/aetho/search', async (req, res) => {
+    const q = (req.query.q || '').trim();
+    if (!q) return res.status(400).json({ success: false, error: 'Query required' });
+    try {
+        const resp = await axios.get(
+            `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_API_KEY}&query=${encodeURIComponent(q)}&include_adult=false`,
+            { timeout: 8000 }
+        );
+        const results = (resp.data.results || [])
+            .filter(item => item.media_type === 'movie' || item.media_type === 'tv')
+            .map(item => ({
+                id: item.id,
+                mediaType: item.media_type,
+                title: item.title || item.name,
+                year: (item.release_date || item.first_air_date || '').slice(0, 4),
+                rating: item.vote_average ? item.vote_average.toFixed(1) : 'NR',
+                poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null,
+                overview: item.overview || ''
+            }));
+        res.json({ success: true, results });
+    } catch (err) {
+        console.error('[Aetho Search Error]', err.message);
+        res.status(502).json({ success: false, error: err.message });
+    }
+});
+
+app.get('/api/aetho/details', async (req, res) => {
+    const { type, id } = req.query;
+    if (!id || (type !== 'movie' && type !== 'tv')) {
+        return res.status(400).json({ success: false, error: 'Valid type (movie|tv) and id required' });
+    }
+    try {
+        const resp = await axios.get(
+            `https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_API_KEY}`,
+            { timeout: 8000 }
+        );
+        const d = resp.data;
+        res.json({
+            success: true,
+            id: d.id,
+            mediaType: type,
+            title: d.title || d.name,
+            year: (d.release_date || d.first_air_date || '').slice(0, 4),
+            rating: d.vote_average ? d.vote_average.toFixed(1) : 'NR',
+            overview: d.overview || '',
+            poster: d.poster_path ? `https://image.tmdb.org/t/p/w500${d.poster_path}` : null,
+            seasons: type === 'tv'
+                ? (d.seasons || []).filter(s => s.season_number > 0).map(s => ({
+                    season: s.season_number,
+                    name: s.name,
+                    episodes: s.episode_count
+                }))
+                : []
+        });
+    } catch (err) {
+        console.error('[Aetho Details Error]', err.message);
+        res.status(502).json({ success: false, error: err.message });
+    }
+});
+
+app.get('/api/aetho/embed-proxy', async (req, res) => {
+    const { url } = req.query;
+    if (!url || !/^https?:\/\//i.test(url)) {
+        return res.status(400).send('Invalid embed URL');
+    }
+
+    try {
+        const parsed = new URL(url);
+        const origin = parsed.origin;
+        const resp = await axios.get(url, {
+            headers: {
+                ...DEFAULT_SCRAPE_HEADERS,
+                'Referer': 'https://aethoflix.site/'
+            },
+            timeout: 12000
+        });
+
+        const $ = cheerio.load(resp.data);
+
+        // Strip known popup/ad scripts
+        const AD_PATTERN = /aclib|popads|profiton|red-suspect|llvpn|adsterra|monetag|propeller|clickadu|hilltopads|exoclick|juicyads|onclickalgo|runPop/i;
+        $('script').each((i, el) => {
+            const src = $(el).attr('src') || '';
+            const body = $(el).html() || '';
+            if (AD_PATTERN.test(src) || AD_PATTERN.test(body)) {
+                $(el).remove();
+            }
+        });
+
+        // Inject <base> + early popup/ad blocker + relative fetch forwarder
+        const guardScript = `<base href="${origin}/">
+<script>
+(function() {
+  const ORIGIN = ${JSON.stringify(origin)};
+  const AD_RE = /aclib|popads|profiton|red-suspect|llvpn|adsterra|monetag|propeller|clickadu|hilltopads|exoclick|juicyads|onclickalgo|kpkt\\.top|doubleclick/i;
+
+  // 1. Lock window.open so popups/popunders cannot open
+  const noopWin = () => ({ closed: false, focus: () => {}, close: () => {}, location: {} });
+  try {
+    Object.defineProperty(window, 'open', { value: noopWin, writable: false, configurable: false });
+  } catch (e) {
+    window.open = noopWin;
+  }
+
+  // 2. Block synthetic <a target="_blank"> ad clicks
+  const origAnchorClick = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function() {
+    if (this.target === '_blank' || AD_RE.test(this.href || '')) return;
+    return origAnchorClick.apply(this, arguments);
+  };
+
+  // 3. Block dynamically injected ad scripts/iframes
+  const origCreate = Document.prototype.createElement;
+  Document.prototype.createElement = function(tag) {
+    const el = origCreate.apply(this, arguments);
+    if (String(tag).toLowerCase() === 'script') {
+      const origSetAttr = el.setAttribute.bind(el);
+      el.setAttribute = function(k, v) {
+        if (k === 'src' && AD_RE.test(String(v))) return;
+        return origSetAttr(k, v);
+      };
+    }
+    return el;
+  };
+
+  // 4. Forward relative root fetch() calls back to the original embed origin
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function(input, init) {
+    if (typeof input === 'string' && input.startsWith('/') && !input.startsWith('/api/aetho/')) {
+      return origFetch('/api/aetho/forward?origin=' + encodeURIComponent(ORIGIN) + '&path=' + encodeURIComponent(input), init);
+    }
+    return origFetch(input, init);
+  };
+})();
+</script>`;
+
+        if ($('head').length) {
+            $('head').prepend(guardScript);
+        } else {
+            $.root().prepend(guardScript);
+        }
+
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.send($.html());
+    } catch (err) {
+        console.error('[Aetho Embed Proxy Error]', err.message);
+        res.status(502).send('Failed to load embed player');
+    }
+});
+
+app.all('/api/aetho/forward', async (req, res) => {
+    const { origin, path: reqPath } = req.query;
+    if (!origin || !reqPath || !/^https?:\/\//i.test(origin)) {
+        return res.status(400).send('Invalid forward params');
+    }
+    try {
+        const target = `${origin.replace(/\/+$/, '')}${reqPath}`;
+        const resp = await axios({
+            method: req.method,
+            url: target,
+            headers: {
+                'User-Agent': DEFAULT_SCRAPE_HEADERS['User-Agent'],
+                'Referer': `${origin}/`
+            },
+            responseType: 'arraybuffer',
+            timeout: 12000,
+            validateStatus: () => true
+        });
+        res.status(resp.status);
+        if (resp.headers['content-type']) res.setHeader('Content-Type', resp.headers['content-type']);
+        res.send(resp.data);
+    } catch (err) {
+        res.status(502).send(err.message);
+    }
+});
+
 if (require.main === module) {
     app.listen(PORT, () => {
         console.log(`\n===========================================`);
